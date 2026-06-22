@@ -1,0 +1,102 @@
+{% extends "../layout/base.html" %}
+
+{% block style %}
+    <style>
+        .feedback.error {
+            color: red;
+        }
+
+        .feedback.success {
+            color: green;
+        }
+    </style>
+
+{% endblock %}
+
+{% block content %}
+<div class="container my-3">
+  <h5 class="my-3 border-bottom pb-2">회원가입</h5>
+  <!-- 
+    기본 인코딩 타입 : application/x-www-form-urlencoded
+    파일 데이터 전송 시 변경할 인코딩 타입 : multipart/form-data
+  -->
+  <form name="userCreateFrm" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include "../layout/form_errors.html" %}
+      <div class="mb-3">
+          <label for="username">사용자 이름</label>
+          <input type="text" class="form-control" name="username" id="username" value="{{ form.username.value | default_if_none:'' }}">
+          <sub id="username-feedback" class="feedback"></sub>
+      </div>
+      <div class="mb-3">
+          <label for="password1">비밀번호</label>
+          <input type="password" class="form-control" name="password1" id="password1" value="{{ form.password1.value | default_if_none:'' }}">
+      </div>
+      <div class="mb-3">
+          <label for="password2">비밀번호 확인</label>
+          <input type="password" class="form-control" name="password2" id="password2" value="{{ form.password2.value | default_if_none:'' }}">
+      </div>
+      <div class="mb-3">
+          <label for="email">이메일</label>
+          <input type="text" class="form-control" name="email" id="email" value="{{ form.email.value | default_if_none:'' }}">
+      </div>
+      <div class="mb-3">
+          <label for="birthday">생일</label>
+          <input type="date" class="form-control" name="birthday" id="birthday" value="{{ form.birthday.value | default_if_none:'' }}">
+      </div>
+      <div class="mb-3">
+          <label for="profile" class="form-label">프로필</label>
+          <input class="form-control" type="file" id="profile" name="profile">
+      </div>
+      <button type="submit" class="btn btn-primary">회원가입하기</button>
+  </form>
+</div>
+{% endblock content %}
+
+{% block script %}
+<script>
+    const $username = document.querySelector('#username');
+    const $userFeedback = document.querySelector('#username-feedback')
+
+    $username.addEventListener('input', async e=> {
+        const value = e.target.value;
+        // console.log(value);
+
+        // 매 입력마다 기존 상태 클래스 초기화
+        $userFeedback.classList.remove('success','error');
+
+        // 아이디는 4글자 이상이어야 하는 기준을 충족하지 못하면 서버로 요청을 보내지 않는다.
+        if (value.length <4) {
+            $userFeedback.textContent = '아이디는 4글자 이상이어야 합니다.';
+            $userFeedback.classList.add('error');
+            $isValid.value = 0
+            return;
+        }
+
+        // 서버로 아이디 중복 체크 비동기 요청
+        const response = await fetch(`{% url 'uauth:check_username' %}?username=${value}`);
+        data = await response.json();
+        // console.log(data)
+        
+        const {available, message} = data;
+        $userFeedback.textContent = message;
+
+        if(available) {
+            $userFeedback.classList.add('success');
+            $isValid.value = '1';
+        } else {
+            $userFeedback.classList.add('error');
+            $isValid.value = '0';
+        }
+    })
+
+document.userCreateFrm.addEventListener('submit', e => {
+    // 폼 제출 시 유효한 아이디를 입력했는지 확인
+    if($isValid.value != '1') {
+        alert('유효안 아이디를 입력해주세요.');
+        e.preventDefault();
+        return;
+    }
+})
+</script>
+{% endblock script %}
